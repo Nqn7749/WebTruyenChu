@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Chapter;
 use App\Models\Story;
 use App\Models\StoryImage;
 use App\Models\User;
@@ -213,7 +214,7 @@ test('the image manager page wires saving and deleting without reloading the pag
 
 test('the images of a story also show inside its chapters', function () {
     $story = galleryStory();
-    $chapter = \App\Models\Chapter::factory()->create(['story_id' => $story->id, 'status' => true]);
+    $chapter = Chapter::factory()->create(['story_id' => $story->id, 'status' => true]);
     $story->images()->create(['path' => 'story-images/1.png', 'caption' => 'Ảnh trong chương', 'sort_order' => 1]);
 
     $this->get(route('chapters.show', [$story, $chapter->slug]))->assertOk()
