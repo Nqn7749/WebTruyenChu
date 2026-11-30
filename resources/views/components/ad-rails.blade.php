@@ -1,8 +1,8 @@
 {{--
     Ads on the left and right edges of the page. Which ads depends on the kind of page; the rails are
     position: fixed in the empty space beside the content and only appear on very wide screens (ads.css).
-    Each rail has a close button: closing hides both rails for the rest of the viewing session (this tab,
-    until it is closed), remembered with sessionStorage. A new visit shows the ads again.
+    Each rail has a close button: closing hides both rails for 10 minutes (the time they may return is kept
+    in localStorage, so it holds across pages and tabs), then the ads show again.
 --}}
 @php
     $adPage = match (true) {
@@ -44,14 +44,15 @@
 @if ($hasAds)
     <script>
     (() => {
-        // A reader who closes the ads does not see them again until this viewing session ends
-        // (sessionStorage: kept across pages of the same tab, gone when the tab or browser is closed).
-        const KEY = 'ad_rails_closed';
+        // A reader who closes the ads does not see them again for 10 minutes. The time they may return
+        // is kept in localStorage, so it holds across pages and tabs and then simply runs out.
+        const KEY = 'ad_rails_hidden_until';
+        const HIDE_MINUTES = 10;
         const rails = document.querySelectorAll('.ad-rail');
         const hide = () => rails.forEach((rail) => { rail.hidden = true; });
 
         try {
-            if (sessionStorage.getItem(KEY) === '1') {
+            if (Number(localStorage.getItem(KEY)) > Date.now()) {
                 hide();
             }
         } catch (e) { /* storage blocked: the ads simply stay */ }
@@ -60,7 +61,7 @@
             button.addEventListener('click', () => {
                 hide();
                 try {
-                    sessionStorage.setItem(KEY, '1');
+                    localStorage.setItem(KEY, String(Date.now() + HIDE_MINUTES * 60 * 1000));
                 } catch (e) { /* ignore */ }
             });
         });

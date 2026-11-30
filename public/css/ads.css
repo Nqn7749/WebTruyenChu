@@ -160,7 +160,7 @@
 .ad-inpage-header {
     display: flex;
     align-items: center;
-    justify-content: flex-start;
+    justify-content: space-between;
     margin-bottom: 0.45rem;
 }
 
@@ -247,4 +247,29 @@ body.reader-focus-mode .ad-inpage-banner {
     .ad-inpage-banner {
         display: none !important;
     }
+}
+
+.ad-inpage-banner[hidden] {
+    display: none !important;
+}
+
+.ad-inpage-close {
+    flex: 0 0 auto;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(127, 127, 127, 0.18);
+    color: inherit;
+    font-size: 0.7rem;
+    line-height: 24px;
+    text-align: center;
+    cursor: pointer;
+}
+
+.ad-inpage-close:hover,
+.ad-inpage-close:focus-visible {
+    background: rgba(220, 38, 38, 0.85);
+    color: #fff;
 }

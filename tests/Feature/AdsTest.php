@@ -404,7 +404,7 @@ test('banner images use a site-relative url so they load whatever host or port t
     $this->actingAs(adsAdmin())->get(route('admin.ads.index'))->assertOk()->assertSee('src="/storage/ads/test.png"', false);
 });
 
-test('every rail has a close button and a script that remembers the choice for the viewing session only', function () {
+test('every rail has a close button and a script that hides the rails for ten minutes', function () {
     makeAd(['placement' => 'home_left']);
     makeAd(['name' => 'Phải', 'placement' => 'home_right']);
 
@@ -416,16 +416,14 @@ test('every rail has a close button and a script that remembers the choice for t
 
     expect(substr_count($html, 'data-ad-close'))->toBeGreaterThanOrEqual(2)
         ->and($html)->toContain('aria-label="Tắt quảng cáo"')
-        ->and($script)->toContain('sessionStorage.getItem(KEY)')
-        ->toContain("sessionStorage.setItem(KEY, '1')")
-        ->not->toContain('localStorage')
-        ->not->toContain('Date.now()');
+        ->and($script)->toContain('localStorage.getItem(KEY)')
+        ->toContain('HIDE_MINUTES = 10')->toContain('Date.now() + HIDE_MINUTES * 60 * 1000')->not->toContain('sessionStorage');
 });
 
 test('pages without any ad carry neither the rails nor the close script', function () {
     $html = $this->get('/')->assertOk()->getContent();
 
-    expect($html)->not->toContain('ad_rails_closed')->not->toContain('data-ad-close');
+    expect($html)->not->toContain('ad_rails_hidden_until')->not->toContain('data-ad-close');
 });
 
 test('the left rail runs over the full screen height and the right rail keeps the 600px box', function () {
@@ -499,4 +497,31 @@ test('story and chapter pages render safe in-page banners for mobile and laptop'
     $chapterResponse->assertSee('ad-inpage-banner', false)
         ->assertSee('QC chương')
         ->assertSee(route('ads.click', $chapterAd), false);
+});
+
+test('the in-page banners on story and chapter pages can be closed for ten minutes', function () {
+    makeAd(['name' => 'Banner', 'placement' => 'story_right']);
+    makeAd(['name' => 'Banner chương', 'placement' => 'chapter_right']);
+    $story = Story::factory()->create(['status_publish' => true]);
+    $chapter = Chapter::factory()->create(['story_id' => $story->id, 'status' => true]);
+
+    foreach ([route('stories.show', $story), route('chapters.show', [$story, $chapter->slug])] as $url) {
+        $html = $this->get($url)->assertOk()->getContent();
+
+        expect($html)->toContain('data-ad-banner-close')
+            ->toContain('aria-label="Tắt quảng cáo"')
+            ->toContain('HIDE_MINUTES = 10')->toContain('Date.now() + HIDE_MINUTES * 60 * 1000')->not->toContain('sessionStorage')
+            ->toContain("const KEY = 'ad_banners_hidden_until'")
+            ->not->toContain('sessionStorage');
+    }
+
+    expect(file_get_contents(public_path('css/ads.css')))->toContain('.ad-inpage-banner[hidden]');
+});
+
+test('a page without an in-page banner has no close button or script for it', function () {
+    $story = Story::factory()->create(['status_publish' => true]);
+
+    $this->get(route('stories.show', $story))->assertOk()
+        ->assertDontSee('data-ad-banner-close', false)
+        ->assertDontSee('ad_banners_hidden_until', false);
 });
