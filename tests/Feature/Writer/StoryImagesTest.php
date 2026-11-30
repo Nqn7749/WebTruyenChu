@@ -36,10 +36,10 @@ test('an author uploads several images at once and they show on the story page',
     expect($images->first()->url())->toStartWith('/storage/');
 });
 
-test('the story page has no gallery without images', function () {
+test('the story page shows an empty image section without images', function () {
     $story = galleryStory();
 
-    $this->get(route('stories.show', $story))->assertOk()->assertDontSee('Hình ảnh (');
+    $this->get(route('stories.show', $story))->assertOk()->assertSee('Chưa có hình ảnh nào.');
 });
 
 test('only the owner can manage the images of a story', function () {
@@ -221,4 +221,16 @@ test('the images of a story also show inside its chapters', function () {
         ->assertSee('Hình ảnh (1)')
         ->assertSee('/storage/story-images/1.png', false)
         ->assertSee('Ảnh trong chương');
+});
+
+test('the image section always shows on story and chapter pages, with a message when there are none', function () {
+    $story = galleryStory();
+    $chapter = Chapter::factory()->create(['story_id' => $story->id, 'status' => true]);
+
+    foreach ([route('stories.show', $story), route('chapters.show', [$story, $chapter->slug])] as $url) {
+        $this->get($url)->assertOk()
+            ->assertSee('Hình ảnh (0)')
+            ->assertSee('Chưa có hình ảnh nào.')
+            ->assertDontSee('id="galleryModal"', false);
+    }
 });
