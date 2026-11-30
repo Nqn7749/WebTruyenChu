@@ -98,10 +98,10 @@
             }
         })();
     </script>
-    <link href="{{ asset('css/theme.css') }}" rel="stylesheet">
-    <link href="{{ asset('css/ads.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/theme.css') }}?v={{ @filemtime(public_path('css/theme.css')) }}" rel="stylesheet">
+    <link href="{{ asset('css/ads.css') }}?v={{ @filemtime(public_path('css/ads.css')) }}" rel="stylesheet">
     @unless (request()->routeIs('login', 'register'))
-        <link href="{{ asset('css/experience-refresh.css') }}" rel="stylesheet">
+        <link href="{{ asset('css/experience-refresh.css') }}?v={{ @filemtime(public_path('css/experience-refresh.css')) }}" rel="stylesheet">
     @endunless
 
     @stack('styles')
