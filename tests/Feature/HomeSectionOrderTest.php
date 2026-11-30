@@ -22,3 +22,12 @@ test('the recently updated list comes before the hot stories on the home page', 
         ->and($hot)->toBeLessThan($recommended)
         ->and($recommended)->toBeLessThan($newest);
 });
+
+test('the hero carousel fades the outgoing slide out instead of leaving a ghost', function () {
+    $css = file_get_contents(public_path('css/experience-refresh.css'));
+
+    expect($css)
+        ->toContain('.hero-spotlight.carousel-fade .carousel-item.active.carousel-item-start')
+        ->toContain('transition: opacity 0.3s ease')
+        ->not->toContain('transition: opacity 0s');
+});

@@ -983,3 +983,12 @@ body.reader-focus-mode .reader-wrap {
     cursor: pointer;
 }
 .password-toggle:hover, .password-toggle:focus-visible { color: var(--ink-900); }
+
+/* Thư viện ảnh của truyện */
+.story-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.story-gallery-item { padding: 0; border: 0; border-radius: 8px; overflow: hidden; background: rgba(127, 127, 127, 0.12); aspect-ratio: 1; cursor: zoom-in; }
+.story-gallery-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gallery-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(0,0,0,.55); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.gallery-nav:hover, .gallery-nav:focus-visible { background: rgba(255,255,255,.25); }
+.gallery-nav-prev { left: 12px; }
+.gallery-nav-next { right: 12px; }

@@ -18,6 +18,7 @@ class StoryController extends Controller
         $story->load([
             'categories',
             'tags',
+            'images',
         ]);
 
         $publishedChapters = fn () => $story->chapters()->where('status', true);

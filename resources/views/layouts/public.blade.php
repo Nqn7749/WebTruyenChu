@@ -117,7 +117,7 @@
     <div class="container">
         <a class="navbar-brand d-flex align-items-center gap-2" href="{{ route('home') }}">
             <span class="brand-mark">読</span>
-            <span class="brand-name">Đọc Truyện</span>
+            <span class="brand-name">Đọc Truyện Chữ</span>
         </a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
                 aria-controls="mainNav" aria-expanded="false" aria-label="Mở hoặc đóng menu">

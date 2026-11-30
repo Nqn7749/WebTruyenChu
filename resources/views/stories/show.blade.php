@@ -111,6 +111,8 @@
         </div>
         <div class="d-flex justify-content-center mb-4">{{ $chapters->fragment('chapterList')->links() }}</div>
 
+        <x-story-gallery :story="$story" />
+
         <h5 class="mt-4">Đánh giá truyện</h5>
         @auth
             <form action="{{ route('ratings.store', $story) }}" method="POST" class="mb-4 star-rating-form">

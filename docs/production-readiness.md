@@ -64,7 +64,7 @@ secrets to this repository.
   left rail runs the full height of the screen and the image fills its box (object-fit: cover), cropped
   at the edges, never stretched; the right rail is at most 600px tall and crops the bottom of an image
   that is taller than its share; readers can close the rails with the x button, which hides
-  them for the rest of that browsing session only, via sessionStorage) are served from the public disk, so
+  them for 10 minutes, kept in localStorage; the in-page banners have their own x with the same 10 minutes) are served from the public disk, so
   `php artisan storage:link` must be in place. Clicks go through `/qc/{id}`, which counts them
   (bots excluded) and redirects only to the stored link; the route is disallowed in `robots.txt`
   and ad links carry `rel="sponsored nofollow noopener"`.
