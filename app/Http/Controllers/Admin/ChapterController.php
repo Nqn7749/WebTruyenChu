@@ -9,21 +9,50 @@ use App\Jobs\SendNewChapterNotifications;
 use App\Models\Chapter;
 use App\Models\Story;
 use App\Services\StoryStatsService;
+use App\Support\ListQuery;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class ChapterController extends Controller
 {
-    public function index(Story $story)
-    {
-        $chapters = $story->chapters()
-            ->select(['id', 'story_id', 'chapter_number', 'title', 'slug', 'views', 'status'])
-            ->orderBy('chapter_number')
-            ->orderBy('id')
-            ->paginate(20);
+    private const SORTS = [
+        'number' => ['chapter_number', 'asc'],
+        'number_desc' => ['chapter_number', 'desc'],
+        'views' => ['views', 'desc'],
+        'newest' => ['id', 'desc'],
+    ];
 
-        return view('admin.chapters.index', compact('story', 'chapters'));
+    public function index(Request $request, Story $story)
+    {
+        $term = ListQuery::term($request);
+        $state = ListQuery::choice($request, 'state', ['published', 'draft']);
+        $sort = ListQuery::choice($request, 'sort', self::SORTS, 'number');
+
+        $query = $story->chapters()
+            ->select(['id', 'story_id', 'chapter_number', 'title', 'slug', 'views', 'status'])
+            ->when($state !== '', fn ($q) => $q->where('status', $state === 'published'));
+
+        if ($term !== '') {
+            $query->where(function ($group) use ($term) {
+                ListQuery::whereContains($group, ['title'], $term);
+                if (ctype_digit($term) && strlen($term) <= 9) {
+                    $group->orWhere('chapter_number', (int) $term);
+                }
+            });
+        }
+
+        ListQuery::applySort($query, self::SORTS, $sort, 'number');
+        // Equal chapter numbers keep the old order: by id ascending.
+        if ($sort === 'number') {
+            $query->reorder()->orderBy('chapter_number')->orderBy('id');
+        }
+
+        $chapters = $query->paginate(20)->withQueryString();
+        $active = $term !== '' || $state !== '' || $sort !== 'number';
+
+        return view('admin.chapters.index', compact('story', 'chapters', 'term', 'state', 'sort', 'active'));
     }
 
     public function create(Story $story)

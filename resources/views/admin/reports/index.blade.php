@@ -3,15 +3,19 @@
 @section('content')
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <h4 class="mb-0">Báo cáo cộng đồng</h4>
-    <form method="GET" class="d-flex gap-2">
-        <select name="status" class="form-select form-select-sm" aria-label="Trạng thái báo cáo">
-            @foreach (['pending' => 'Chờ xử lý', 'reviewed' => 'Đã xem', 'resolved' => 'Đã xử lý', 'dismissed' => 'Đã từ chối'] as $value => $label)
-                <option value="{{ $value }}" @selected($status === $value)>{{ $label }}</option>
-            @endforeach
-        </select>
-        <button class="btn btn-sm btn-outline-primary">Lọc</button>
-    </form>
 </div>
+
+<x-list-filters
+    :action="route('admin.reports.index')"
+    :term="$term"
+    placeholder="Tìm theo lý do, chi tiết, người báo cáo..."
+    :filters="[
+        ['name' => 'status', 'label' => 'Trạng thái', 'value' => $status, 'blank' => false, 'options' => ['pending' => 'Chờ xử lý', 'reviewed' => 'Đã xem', 'resolved' => 'Đã xử lý', 'dismissed' => 'Đã từ chối']],
+        ['name' => 'type', 'label' => 'Đối tượng', 'value' => $type, 'options' => ['story' => 'Truyện', 'comment' => 'Bình luận']],
+    ]"
+    :sorts="['newest' => 'Mới nhất', 'oldest' => 'Cũ nhất']"
+    :sort="$sort"
+    :active="$active" />
 
 @if (session('success'))
     <div class="alert alert-success">{{ session('success') }}</div>
@@ -66,7 +70,7 @@
         </div>
     </article>
 @empty
-    <p class="text-muted">Không có báo cáo trong trạng thái này.</p>
+    <p class="text-muted">{{ $term !== '' || $type !== '' ? 'Không có báo cáo nào khớp bộ lọc.' : 'Không có báo cáo trong trạng thái này.' }}</p>
 @endforelse
 
 {{ $reports->links() }}

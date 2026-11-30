@@ -6,6 +6,14 @@
     <p class="text-muted mb-0">Bạn có thể ẩn hoặc hiện bình luận trên những truyện do mình sở hữu.</p>
 </div>
 @if (session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
+<x-list-filters
+    :action="route('writer.comments.index')"
+    :term="$term"
+    placeholder="Tìm theo nội dung, người gửi, truyện..."
+    :filters="[['name' => 'state', 'label' => 'Trạng thái', 'value' => $state, 'options' => ['visible' => 'Đang hiển thị', 'hidden' => 'Đã ẩn']]]"
+    :sorts="['newest' => 'Mới nhất', 'oldest' => 'Cũ nhất']"
+    :sort="$sort"
+    :active="$active" />
 <div class="table-responsive">
 <table class="table table-hover align-middle">
 <thead><tr><th>Nội dung</th><th>Truyện / chương</th><th>Người gửi</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
@@ -19,7 +27,7 @@
     <td><form method="POST" action="{{ route('writer.comments.toggle-hidden', $comment) }}">@csrf @method('PATCH')<button class="btn btn-sm btn-outline-{{ $comment->is_hidden ? 'success' : 'secondary' }}">{{ $comment->is_hidden ? 'Hiện lại' : 'Ẩn bình luận' }}</button></form></td>
 </tr>
 @empty
-<tr><td colspan="5" class="text-center text-muted py-4">Chưa có bình luận nào.</td></tr>
+<tr><td colspan="5" class="text-center text-muted py-4">{{ $active ? 'Không có bình luận nào khớp bộ lọc.' : 'Chưa có bình luận nào.' }}</td></tr>
 @endforelse
 </tbody>
 </table>

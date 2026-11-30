@@ -7,6 +7,18 @@
     <div class="alert alert-success">{{ session('success') }}</div>
 @endif
 
+<x-list-filters
+    :action="route('admin.comments.index')"
+    :term="$term"
+    placeholder="Tìm theo nội dung, người dùng, truyện..."
+    :filters="[
+        ['name' => 'state', 'label' => 'Trạng thái', 'value' => $state, 'options' => ['visible' => 'Hiển thị', 'hidden' => 'Đã ẩn']],
+        ['name' => 'kind', 'label' => 'Loại', 'value' => $kind, 'options' => ['comment' => 'Bình luận gốc', 'reply' => 'Trả lời']],
+    ]"
+    :sorts="['newest' => 'Mới nhất', 'oldest' => 'Cũ nhất']"
+    :sort="$sort"
+    :active="$active" />
+
 <table class="table table-bordered align-middle">
     <thead>
         <tr>
@@ -18,7 +30,7 @@
         </tr>
     </thead>
     <tbody>
-        @foreach ($comments as $comment)
+        @forelse ($comments as $comment)
             <tr>
                 <td>{{ $comment->user?->name ?? 'Thành viên đã xóa' }}</td>
                 <td>{{ $comment->story?->title ?? 'Truyện đã xóa' }}</td>
@@ -42,7 +54,9 @@
                     </form>
                 </td>
             </tr>
-        @endforeach
+        @empty
+            <tr><td colspan="5" class="text-center text-muted">{{ $active ? 'Không có bình luận nào khớp bộ lọc.' : 'Chưa có bình luận nào.' }}</td></tr>
+        @endforelse
     </tbody>
 </table>
 

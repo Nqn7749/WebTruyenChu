@@ -10,6 +10,15 @@
     <div class="alert alert-success">{{ session('success') }}</div>
 @endif
 
+<x-list-filters
+    :action="route('admin.stories.chapters.index', $story)"
+    :term="$term"
+    placeholder="Tìm theo tiêu đề hoặc số chương..."
+    :filters="[['name' => 'state', 'label' => 'Trạng thái', 'value' => $state, 'options' => ['published' => 'Đã đăng', 'draft' => 'Bản nháp']]]"
+    :sorts="['number' => 'Số chương tăng dần', 'number_desc' => 'Số chương giảm dần', 'views' => 'Lượt xem', 'newest' => 'Mới thêm']"
+    :sort="$sort"
+    :active="$active" />
+
 <table class="table table-bordered align-middle">
     <thead>
         <tr>
@@ -41,7 +50,7 @@
                 </td>
             </tr>
         @empty
-            <tr><td colspan="5" class="text-center">Chưa có chương nào.</td></tr>
+            <tr><td colspan="5" class="text-center">{{ $active ? 'Không có chương nào khớp bộ lọc.' : 'Chưa có chương nào.' }}</td></tr>
         @endforelse
     </tbody>
 </table>

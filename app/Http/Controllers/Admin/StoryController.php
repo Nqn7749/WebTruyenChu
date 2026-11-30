@@ -9,21 +9,54 @@ use App\Services\AdminActivityLogger;
 use App\Services\HomeCacheService;
 use App\Services\HotStoriesService;
 use App\Services\StoryDeletionService;
+use App\Support\ListQuery;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class StoryController extends Controller
 {
-    public function index()
+    private const SORTS = [
+        'newest' => ['id', 'desc'],
+        'oldest' => ['id', 'asc'],
+        'title' => ['title', 'asc'],
+        'views' => ['views', 'desc'],
+        'reads' => ['reads_count', 'desc'],
+        'chapters' => ['chapter_count', 'desc'],
+        'updated' => ['last_chapter_at', 'desc'],
+    ];
+
+    public function index(Request $request)
     {
-        $stories = Story::query()
+        $term = ListQuery::term($request);
+        $publish = ListQuery::choice($request, 'publish', ['public', 'hidden']);
+        $state = ListQuery::choice($request, 'state', ['ongoing', 'completed', 'paused']);
+        $flag = ListQuery::choice($request, 'flag', ['hot', 'featured', 'recommended', 'nochapter']);
+        $sort = ListQuery::choice($request, 'sort', self::SORTS, 'newest');
+
+        $query = Story::query()
             ->with('user')
             ->withCount('chapters')
-            ->latest('id')
-            ->paginate(15);
+            ->when($publish !== '', fn ($q) => $q->where('status_publish', $publish === 'public'))
+            ->when($state !== '', fn ($q) => $q->where('status', $state))
+            ->when($flag === 'hot', fn ($q) => $q->where('is_hot', true))
+            ->when($flag === 'featured', fn ($q) => $q->where('is_featured', true))
+            ->when($flag === 'recommended', fn ($q) => $q->where('is_recommended', true))
+            ->when($flag === 'nochapter', fn ($q) => $q->whereDoesntHave('chapters'));
 
-        return view('admin.stories.index', compact('stories'));
+        if ($term !== '') {
+            $query->where(function ($group) use ($term) {
+                ListQuery::whereContains($group, ['title', 'author_name', 'slug'], $term);
+                $group->orWhereHas('user', fn ($user) => ListQuery::whereContains($user, ['name', 'username', 'email'], $term));
+            });
+        }
+
+        ListQuery::applySort($query, self::SORTS, $sort, 'newest');
+
+        $stories = $query->paginate(15)->withQueryString();
+        $active = $term !== '' || $publish !== '' || $state !== '' || $flag !== '' || $sort !== 'newest';
+
+        return view('admin.stories.index', compact('stories', 'term', 'publish', 'state', 'flag', 'sort', 'active'));
     }
 
     /**

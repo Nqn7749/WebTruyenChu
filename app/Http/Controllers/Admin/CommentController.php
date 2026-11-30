@@ -6,16 +6,43 @@ use App\Http\Controllers\Controller;
 use App\Models\Comment;
 use App\Services\AdminActivityLogger;
 use App\Services\StoryStatsService;
+use App\Support\ListQuery;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class CommentController extends Controller
 {
-    public function index()
-    {
-        $comments = Comment::with(['user', 'story'])->latest()->paginate(20);
+    private const SORTS = [
+        'newest' => ['id', 'desc'],
+        'oldest' => ['id', 'asc'],
+    ];
 
-        return view('admin.comments.index', compact('comments'));
+    public function index(Request $request)
+    {
+        $term = ListQuery::term($request);
+        $state = ListQuery::choice($request, 'state', ['visible', 'hidden']);
+        $kind = ListQuery::choice($request, 'kind', ['comment', 'reply']);
+        $sort = ListQuery::choice($request, 'sort', self::SORTS, 'newest');
+
+        $query = Comment::with(['user', 'story'])
+            ->when($state !== '', fn ($q) => $q->where('is_hidden', $state === 'hidden'))
+            ->when($kind === 'comment', fn ($q) => $q->whereNull('parent_id'))
+            ->when($kind === 'reply', fn ($q) => $q->whereNotNull('parent_id'));
+
+        if ($term !== '') {
+            $query->where(function ($group) use ($term) {
+                ListQuery::whereContains($group, ['content'], $term);
+                $group->orWhereHas('user', fn ($user) => ListQuery::whereContains($user, ['name', 'username'], $term))
+                    ->orWhereHas('story', fn ($story) => ListQuery::whereContains($story, ['title'], $term));
+            });
+        }
+
+        ListQuery::applySort($query, self::SORTS, $sort, 'newest');
+
+        $comments = $query->paginate(20)->withQueryString();
+        $active = $term !== '' || $state !== '' || $kind !== '' || $sort !== 'newest';
+
+        return view('admin.comments.index', compact('comments', 'term', 'state', 'kind', 'sort', 'active'));
     }
 
     public function toggleHidden(Request $request, Comment $comment, AdminActivityLogger $logger)

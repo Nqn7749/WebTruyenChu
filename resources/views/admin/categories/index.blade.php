@@ -10,6 +10,15 @@
     <div class="alert alert-success">{{ session('success') }}</div>
 @endif
 
+<x-list-filters
+    :action="route('admin.categories.index')"
+    :term="$term"
+    placeholder="Tìm theo tên thể loại..."
+    :filters="[['name' => 'level', 'label' => 'Cấp', 'value' => $level, 'options' => ['root' => 'Thể loại cha', 'child' => 'Thể loại con']]]"
+    :sorts="['newest' => 'Mới nhất', 'oldest' => 'Cũ nhất', 'name' => 'Tên A-Z', 'stories' => 'Số truyện']"
+    :sort="$sort"
+    :active="$active" />
+
 <table class="table table-bordered align-middle">
     <thead>
         <tr>
@@ -37,7 +46,7 @@
                 </td>
             </tr>
         @empty
-            <tr><td colspan="5" class="text-center">Chưa có thể loại nào.</td></tr>
+            <tr><td colspan="5" class="text-center">{{ $active ? 'Không có thể loại nào khớp bộ lọc.' : 'Chưa có thể loại nào.' }}</td></tr>
         @endforelse
     </tbody>
 </table>
