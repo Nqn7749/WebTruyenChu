@@ -69,6 +69,11 @@ class Story extends Model
         return $this->belongsToMany(Tag::class, 'story_tags');
     }
 
+    public function images()
+    {
+        return $this->hasMany(StoryImage::class)->orderBy('sort_order')->orderBy('id');
+    }
+
     public function chapters()
     {
         return $this->hasMany(Chapter::class);

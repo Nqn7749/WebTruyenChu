@@ -52,6 +52,7 @@
     <td class="text-nowrap">
         @unless ($story->trashed())
             <a class="btn btn-sm btn-outline-primary" href="{{ route('writer.stories.chapters.index', $story) }}">Quản lý chương</a>
+            <a class="btn btn-sm btn-outline-primary" href="{{ route('writer.stories.images.index', $story) }}">Ảnh</a>
             <a class="btn btn-sm btn-outline-secondary" href="{{ route('writer.stories.edit', $story) }}">Sửa</a>
             <form class="d-inline" method="POST" action="{{ route('writer.stories.destroy', $story) }}"
                   onsubmit="return confirm('Bạn có chắc muốn xóa truyện này?')">

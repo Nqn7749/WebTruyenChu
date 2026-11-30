@@ -60,12 +60,14 @@ class StoryDeletionService
         ?int $deletedBy = null
     ): bool {
         $coverPath = null;
+        $galleryPaths = [];
 
         $deleted = DB::transaction(function () use (
             $story,
             $reason,
             $deletedBy,
-            &$coverPath
+            &$coverPath,
+            &$galleryPaths
         ): bool {
             $lockedStory = Story::query()
                 ->withTrashed()
@@ -77,6 +79,7 @@ class StoryDeletionService
             }
 
             $coverPath = $lockedStory->cover_image;
+            $galleryPaths = $lockedStory->images()->pluck('path')->all();
 
             $lockedStory->forceFill([
                 'deletion_reason' => $reason,
@@ -103,10 +106,10 @@ class StoryDeletionService
             return true;
         });
 
-        if ($deleted && $coverPath) {
+        if ($deleted && ($coverPath || $galleryPaths)) {
             // Defer filesystem side effects until the outermost DB transaction commits.
-            DB::afterCommit(static function () use ($coverPath): void {
-                Storage::disk('public')->delete($coverPath);
+            DB::afterCommit(static function () use ($coverPath, $galleryPaths): void {
+                Storage::disk('public')->delete(array_filter([$coverPath, ...$galleryPaths]));
             });
         }
 

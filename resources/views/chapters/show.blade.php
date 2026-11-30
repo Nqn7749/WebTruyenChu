@@ -340,6 +340,9 @@
     {{-- Quảng cáo tài trợ an toàn cho mobile & laptop --}}
     <x-ad-banner page="chapter" />
 
+    {{-- Ảnh của truyện (cùng thư viện với trang truyện) --}}
+    <x-story-gallery :story="$story" />
+
     <hr id="commentsDivider">
 
 {{-- =========================================================

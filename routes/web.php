@@ -22,6 +22,7 @@ use App\Http\Controllers\Writer\CommentController as WriterCommentController;
 use App\Http\Controllers\Writer\DashboardController as WriterDashboardController;
 use App\Http\Controllers\Writer\StoryController as WriterStoryController;
 use App\Http\Controllers\Writer\StoryFileImportController as WriterStoryFileImportController;
+use App\Http\Controllers\Writer\StoryImageController as WriterStoryImageController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -104,6 +105,11 @@ Route::middleware(['auth'])->prefix('sang-tac')->name('writer.')->group(function
     Route::get('/truyen/{story}/edit', [WriterStoryController::class, 'edit'])->name('stories.edit');
     Route::put('/truyen/{story}', [WriterStoryController::class, 'update'])->middleware('throttle:20,1')->name('stories.update');
     Route::delete('/truyen/{story}', [WriterStoryController::class, 'destroy'])->middleware('throttle:20,1')->name('stories.destroy');
+
+    Route::get('/truyen/{story}/anh', [WriterStoryImageController::class, 'index'])->name('stories.images.index');
+    Route::post('/truyen/{story}/anh', [WriterStoryImageController::class, 'store'])->middleware('throttle:10,1')->name('stories.images.store');
+    Route::patch('/truyen/{story}/anh/{image}', [WriterStoryImageController::class, 'update'])->middleware('throttle:60,1')->name('stories.images.update');
+    Route::delete('/truyen/{story}/anh/{image}', [WriterStoryImageController::class, 'destroy'])->middleware('throttle:30,1')->name('stories.images.destroy');
 
     Route::get('/truyen/{story}/chuong', [WriterChapterController::class, 'index'])->name('stories.chapters.index');
     Route::get('/truyen/{story}/chuong/create', [WriterChapterController::class, 'create'])->name('stories.chapters.create');
