@@ -1147,3 +1147,24 @@ body[data-reader-body-theme="oled"] .reader-appearance-popover .utility-btn.acti
     font-size: 0.76rem;
 }
 
+
+/*
+ * Hero carousel (fade): Bootstrap keeps the outgoing slide fully visible for the whole fade and only
+ * snaps it away at the end, so the old slide showed through the new one as a ghost for ~0.6s.
+ * Fade the outgoing slide out while the new one fades in, and keep it short.
+ */
+.hero-spotlight.carousel-fade .carousel-item {
+    transition: opacity 0.3s ease;
+}
+.hero-spotlight.carousel-fade .carousel-item.active.carousel-item-start,
+.hero-spotlight.carousel-fade .carousel-item.active.carousel-item-end {
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+    .hero-spotlight.carousel-fade .carousel-item,
+    .hero-spotlight.carousel-fade .carousel-item.active.carousel-item-start,
+    .hero-spotlight.carousel-fade .carousel-item.active.carousel-item-end {
+        transition: none;
+    }
+}
