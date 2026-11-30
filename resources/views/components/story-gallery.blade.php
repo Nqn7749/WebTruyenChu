@@ -76,4 +76,7 @@
             })();
         </script>
     @endpush
+@else
+    <h5 class="mb-2" id="storyGallery">Hình ảnh (0)</h5>
+    <p class="text-muted mb-4">Chưa có hình ảnh nào.</p>
 @endif

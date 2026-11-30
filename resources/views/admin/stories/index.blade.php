@@ -15,6 +15,19 @@
     <div class="alert alert-success">{{ session('success') }}</div>
 @endif
 
+<x-list-filters
+    :action="route('admin.stories.index')"
+    :term="$term"
+    placeholder="Tìm theo tên truyện, bút danh, người đăng..."
+    :filters="[
+        ['name' => 'publish', 'label' => 'Công khai', 'value' => $publish, 'options' => ['public' => 'Đã công khai', 'hidden' => 'Chưa công khai']],
+        ['name' => 'state', 'label' => 'Tình trạng', 'value' => $state, 'options' => ['ongoing' => 'Đang ra', 'completed' => 'Hoàn thành', 'paused' => 'Tạm dừng']],
+        ['name' => 'flag', 'label' => 'Nhãn', 'value' => $flag, 'options' => ['hot' => 'Hot', 'featured' => 'Nổi bật', 'recommended' => 'Đề cử', 'nochapter' => 'Chưa có chương']],
+    ]"
+    :sorts="['newest' => 'Mới nhất', 'oldest' => 'Cũ nhất', 'title' => 'Tên A-Z', 'views' => 'Lượt xem', 'reads' => 'Lượt đọc thật', 'chapters' => 'Số chương', 'updated' => 'Chương mới nhất']"
+    :sort="$sort"
+    :active="$active" />
+
 <table class="table table-bordered align-middle">
     <thead>
         <tr>
@@ -102,7 +115,7 @@
                 </td>
             </tr>
         @empty
-            <tr><td colspan="7" class="text-center">Chưa có truyện nào.</td></tr>
+            <tr><td colspan="7" class="text-center">{{ $active ? 'Không có truyện nào khớp bộ lọc.' : 'Chưa có truyện nào.' }}</td></tr>
         @endforelse
     </tbody>
 </table>

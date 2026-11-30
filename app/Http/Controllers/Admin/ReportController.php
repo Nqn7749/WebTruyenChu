@@ -9,6 +9,7 @@ use App\Models\Story;
 use App\Services\AdminActivityLogger;
 use App\Services\StoryDeletionService;
 use App\Services\StoryStatsService;
+use App\Support\ListQuery;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -23,14 +24,29 @@ class ReportController extends Controller
             'status' => ['nullable', 'in:pending,reviewed,resolved,dismissed'],
         ])['status'] ?? 'pending';
 
-        $reports = Report::query()
+        $term = ListQuery::term($request);
+        $type = ListQuery::choice($request, 'type', ['story', 'comment']);
+        $sort = ListQuery::choice($request, 'sort', ['newest', 'oldest'], 'newest');
+
+        $query = Report::query()
             ->with(['reporter', 'reportable', 'reviewer'])
             ->where('status', $status)
-            ->latest('id')
-            ->paginate(20)
-            ->withQueryString();
+            ->when($type === 'story', fn ($q) => $q->where('reportable_type', Story::class))
+            ->when($type === 'comment', fn ($q) => $q->where('reportable_type', Comment::class));
 
-        return view('admin.reports.index', compact('reports', 'status'));
+        if ($term !== '') {
+            $query->where(function ($group) use ($term) {
+                ListQuery::whereContains($group, ['reason', 'details'], $term);
+                $group->orWhereHas('reporter', fn ($user) => ListQuery::whereContains($user, ['name', 'username'], $term));
+            });
+        }
+
+        $query->orderBy('id', $sort === 'oldest' ? 'asc' : 'desc');
+
+        $reports = $query->paginate(20)->withQueryString();
+        $active = $term !== '' || $type !== '' || $sort !== 'newest' || $status !== 'pending';
+
+        return view('admin.reports.index', compact('reports', 'status', 'term', 'type', 'sort', 'active'));
     }
 
     public function update(

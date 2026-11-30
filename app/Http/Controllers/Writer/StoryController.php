@@ -10,7 +10,9 @@ use App\Models\Story;
 use App\Models\Tag;
 use App\Services\HomeCacheService;
 use App\Services\StoryDeletionService;
+use App\Support\ListQuery;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -18,15 +20,35 @@ use Throwable;
 
 class StoryController extends Controller
 {
-    public function index()
+    private const SORTS = [
+        'newest' => ['id', 'desc'],
+        'oldest' => ['id', 'asc'],
+        'title' => ['title', 'asc'],
+        'chapters' => ['chapters_count', 'desc'],
+        'views' => ['views', 'desc'],
+    ];
+
+    public function index(Request $request)
     {
-        $stories = auth()->user()->stories()
+        $term = ListQuery::term($request);
+        $state = ListQuery::choice($request, 'state', ['public', 'hidden', 'deleted', 'nochapter']);
+        $sort = ListQuery::choice($request, 'sort', self::SORTS, 'newest');
+
+        $query = auth()->user()->stories()
             ->withTrashed()
             ->withCount('chapters')
-            ->latest('id')
-            ->paginate(12);
+            ->when($state === 'public', fn ($q) => $q->whereNull('deleted_at')->where('status_publish', true))
+            ->when($state === 'hidden', fn ($q) => $q->whereNull('deleted_at')->where('status_publish', false))
+            ->when($state === 'deleted', fn ($q) => $q->whereNotNull('deleted_at'))
+            ->when($state === 'nochapter', fn ($q) => $q->whereNull('deleted_at')->whereDoesntHave('chapters'));
 
-        return view('writer.stories.index', compact('stories'));
+        ListQuery::whereContains($query, ['title', 'author_name'], $term);
+        ListQuery::applySort($query, self::SORTS, $sort, 'newest');
+
+        $stories = $query->paginate(12)->withQueryString();
+        $active = $term !== '' || $state !== '' || $sort !== 'newest';
+
+        return view('writer.stories.index', compact('stories', 'term', 'state', 'sort', 'active'));
     }
 
     public function create()

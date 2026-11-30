@@ -5,22 +5,45 @@ namespace App\Http\Controllers\Writer;
 use App\Http\Controllers\Controller;
 use App\Models\Comment;
 use App\Services\StoryStatsService;
+use App\Support\ListQuery;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class CommentController extends Controller
 {
-    public function index(): View
-    {
-        $comments = Comment::query()
-            ->whereHas('story', fn ($query) => $query->where('user_id', Auth::id()))
-            ->with(['user', 'story', 'chapter'])
-            ->latest('id')
-            ->paginate(20);
+    private const SORTS = [
+        'newest' => ['id', 'desc'],
+        'oldest' => ['id', 'asc'],
+    ];
 
-        return view('writer.comments.index', compact('comments'));
+    public function index(Request $request): View
+    {
+        $term = ListQuery::term($request);
+        $state = ListQuery::choice($request, 'state', ['visible', 'hidden']);
+        $sort = ListQuery::choice($request, 'sort', self::SORTS, 'newest');
+
+        $query = Comment::query()
+            ->whereHas('story', fn ($story) => $story->where('user_id', Auth::id()))
+            ->with(['user', 'story', 'chapter'])
+            ->when($state !== '', fn ($q) => $q->where('is_hidden', $state === 'hidden'));
+
+        if ($term !== '') {
+            $query->where(function ($group) use ($term) {
+                ListQuery::whereContains($group, ['content'], $term);
+                $group->orWhereHas('user', fn ($user) => ListQuery::whereContains($user, ['name', 'username'], $term))
+                    ->orWhereHas('story', fn ($story) => ListQuery::whereContains($story, ['title'], $term));
+            });
+        }
+
+        ListQuery::applySort($query, self::SORTS, $sort, 'newest');
+
+        $comments = $query->paginate(20)->withQueryString();
+        $active = $term !== '' || $state !== '' || $sort !== 'newest';
+
+        return view('writer.comments.index', compact('comments', 'term', 'state', 'sort', 'active'));
     }
 
     public function toggleHidden(Comment $comment): RedirectResponse

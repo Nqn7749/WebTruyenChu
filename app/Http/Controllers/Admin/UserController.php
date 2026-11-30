@@ -5,17 +5,40 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\ListQuery;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class UserController extends Controller
 {
-    public function index()
-    {
-        $users = User::with('role')->latest()->paginate(20);
+    private const SORTS = [
+        'newest' => ['id', 'desc'],
+        'oldest' => ['id', 'asc'],
+        'name' => ['name', 'asc'],
+        'login' => ['last_login_at', 'desc'],
+    ];
 
-        return view('admin.users.index', compact('users'));
+    public function index(Request $request)
+    {
+        $roles = Role::query()->orderBy('name')->pluck('name', 'id');
+
+        $term = ListQuery::term($request);
+        $role = ListQuery::choice($request, 'role', $roles->all());
+        $state = ListQuery::choice($request, 'state', ['active', 'locked']);
+        $sort = ListQuery::choice($request, 'sort', self::SORTS, 'newest');
+
+        $query = User::with('role')
+            ->when($role !== '', fn ($q) => $q->where('role_id', (int) $role))
+            ->when($state !== '', fn ($q) => $q->where('status', $state === 'active'));
+
+        ListQuery::whereContains($query, ['name', 'username', 'email'], $term);
+        ListQuery::applySort($query, self::SORTS, $sort, 'newest');
+
+        $users = $query->paginate(20)->withQueryString();
+        $active = $term !== '' || $role !== '' || $state !== '' || $sort !== 'newest';
+
+        return view('admin.users.index', compact('users', 'roles', 'term', 'role', 'state', 'sort', 'active'));
     }
 
     public function edit(User $user)

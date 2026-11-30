@@ -15,6 +15,14 @@
     Bạn có thể tự đăng chương công khai hoặc lưu bản nháp. Chương công khai sẽ hiển thị với độc giả
     và gửi thông báo cho người theo dõi truyện khi vừa được xuất bản.
 </div>
+<x-list-filters
+    :action="route('writer.stories.chapters.index', $story)"
+    :term="$term"
+    placeholder="Tìm theo tiêu đề hoặc số chương..."
+    :filters="[['name' => 'state', 'label' => 'Trạng thái', 'value' => $state, 'options' => ['published' => 'Đã đăng', 'draft' => 'Bản nháp']]]"
+    :sorts="['number' => 'Số chương tăng dần', 'number_desc' => 'Số chương giảm dần', 'newest' => 'Mới thêm']"
+    :sort="$sort"
+    :active="$active" />
 <div class="table-responsive">
     <table class="table table-hover align-middle">
         <thead><tr><th>Số chương</th><th>Tiêu đề</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
@@ -40,7 +48,7 @@
                 </td>
             </tr>
         @empty
-            <tr><td colspan="4" class="text-center text-muted py-4">Chưa có chương nào.</td></tr>
+            <tr><td colspan="4" class="text-center text-muted py-4">{{ $active ? 'Không có chương nào khớp bộ lọc.' : 'Chưa có chương nào.' }}</td></tr>
         @endforelse
         </tbody>
     </table>

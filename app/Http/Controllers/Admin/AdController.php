@@ -5,15 +5,40 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Ad;
 use App\Services\AdminActivityLogger;
+use App\Support\ListQuery;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 class AdController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $ads = Ad::query()->orderBy('placement')->orderBy('sort_order')->orderBy('id')->paginate(30);
+        $term = ListQuery::term($request);
+        $placement = ListQuery::choice($request, 'placement', Ad::PLACEMENTS);
+        $state = ListQuery::choice($request, 'state', ['running', 'off', 'scheduled', 'expired']);
+        $type = ListQuery::choice($request, 'type', ['image', 'code']);
+        $sort = ListQuery::choice($request, 'sort', ['placement', 'newest', 'clicks', 'name'], 'placement');
+
+        $query = Ad::query()
+            ->when($placement !== '', fn ($q) => $q->where('placement', $placement))
+            ->when($type !== '', fn ($q) => $q->where('type', $type))
+            ->when($state === 'running', fn ($q) => $q->running())
+            ->when($state === 'off', fn ($q) => $q->where('is_active', false))
+            ->when($state === 'scheduled', fn ($q) => $q->where('is_active', true)->where('starts_at', '>', now()))
+            ->when($state === 'expired', fn ($q) => $q->where('is_active', true)->where('ends_at', '<', now()));
+
+        ListQuery::whereContains($query, ['name', 'alt_text', 'link_url'], $term);
+
+        match ($sort) {
+            'newest' => $query->orderByDesc('id'),
+            'clicks' => $query->orderByDesc('clicks')->orderByDesc('id'),
+            'name' => $query->orderBy('name')->orderByDesc('id'),
+            default => $query->orderBy('placement')->orderBy('sort_order')->orderBy('id'),
+        };
+
+        $ads = $query->paginate(30)->withQueryString();
+        $active = $term !== '' || $placement !== '' || $state !== '' || $type !== '' || $sort !== 'placement';
 
         // How many ads are running in each placement, for the placement map.
         $running = Ad::query()->running()->selectRaw('placement, COUNT(*) as total')->groupBy('placement')->pluck('total', 'placement');
@@ -23,6 +48,12 @@ class AdController extends Controller
             'placements' => Ad::PLACEMENTS,
             'running' => $running,
             'maxPerPlacement' => Ad::MAX_PER_PLACEMENT,
+            'term' => $term,
+            'placementFilter' => $placement,
+            'state' => $state,
+            'type' => $type,
+            'sort' => $sort,
+            'active' => $active,
         ]);
     }
 

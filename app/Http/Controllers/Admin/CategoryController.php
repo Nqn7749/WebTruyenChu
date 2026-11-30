@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreCategoryRequest;
 use App\Http\Requests\Admin\UpdateCategoryRequest;
 use App\Models\Category;
+use App\Support\ListQuery;
+use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 class CategoryController extends Controller
@@ -13,14 +15,31 @@ class CategoryController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
-    {
-        $categories = Category::with('parent')
-            ->withCount('stories')
-            ->latest()
-            ->paginate(15);
+    private const SORTS = [
+        'newest' => ['id', 'desc'],
+        'oldest' => ['id', 'asc'],
+        'name' => ['name', 'asc'],
+        'stories' => ['stories_count', 'desc'],
+    ];
 
-        return view('admin.categories.index', compact('categories'));
+    public function index(Request $request)
+    {
+        $term = ListQuery::term($request);
+        $level = ListQuery::choice($request, 'level', ['root', 'child']);
+        $sort = ListQuery::choice($request, 'sort', self::SORTS, 'newest');
+
+        $query = Category::with('parent')
+            ->withCount('stories')
+            ->when($level === 'root', fn ($q) => $q->whereNull('parent_id'))
+            ->when($level === 'child', fn ($q) => $q->whereNotNull('parent_id'));
+
+        ListQuery::whereContains($query, ['name', 'slug'], $term);
+        ListQuery::applySort($query, self::SORTS, $sort, 'newest');
+
+        $categories = $query->paginate(15)->withQueryString();
+        $active = $term !== '' || $level !== '' || $sort !== 'newest';
+
+        return view('admin.categories.index', compact('categories', 'term', 'level', 'sort', 'active'));
     }
 
     /**

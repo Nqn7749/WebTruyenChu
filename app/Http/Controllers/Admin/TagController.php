@@ -6,15 +6,36 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreTagRequest;
 use App\Http\Requests\Admin\UpdateTagRequest;
 use App\Models\Tag;
+use App\Support\ListQuery;
+use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 class TagController extends Controller
 {
-    public function index()
-    {
-        $tags = Tag::withCount('stories')->latest()->paginate(20);
+    private const SORTS = [
+        'newest' => ['id', 'desc'],
+        'oldest' => ['id', 'asc'],
+        'name' => ['name', 'asc'],
+        'stories' => ['stories_count', 'desc'],
+    ];
 
-        return view('admin.tags.index', compact('tags'));
+    public function index(Request $request)
+    {
+        $term = ListQuery::term($request);
+        $usage = ListQuery::choice($request, 'usage', ['used', 'unused']);
+        $sort = ListQuery::choice($request, 'sort', self::SORTS, 'newest');
+
+        $query = Tag::withCount('stories')
+            ->when($usage === 'used', fn ($q) => $q->whereHas('stories'))
+            ->when($usage === 'unused', fn ($q) => $q->whereDoesntHave('stories'));
+
+        ListQuery::whereContains($query, ['name', 'slug'], $term);
+        ListQuery::applySort($query, self::SORTS, $sort, 'newest');
+
+        $tags = $query->paginate(20)->withQueryString();
+        $active = $term !== '' || $usage !== '' || $sort !== 'newest';
+
+        return view('admin.tags.index', compact('tags', 'term', 'usage', 'sort', 'active'));
     }
 
     public function create()

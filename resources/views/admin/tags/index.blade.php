@@ -10,6 +10,15 @@
     <div class="alert alert-success">{{ session('success') }}</div>
 @endif
 
+<x-list-filters
+    :action="route('admin.tags.index')"
+    :term="$term"
+    placeholder="Tìm theo tên tag..."
+    :filters="[['name' => 'usage', 'label' => 'Sử dụng', 'value' => $usage, 'options' => ['used' => 'Đang được dùng', 'unused' => 'Chưa có truyện']]]"
+    :sorts="['newest' => 'Mới nhất', 'oldest' => 'Cũ nhất', 'name' => 'Tên A-Z', 'stories' => 'Số truyện']"
+    :sort="$sort"
+    :active="$active" />
+
 <table class="table table-bordered align-middle">
     <thead>
         <tr>
@@ -35,7 +44,7 @@
                 </td>
             </tr>
         @empty
-            <tr><td colspan="4" class="text-center">Chưa có tag nào.</td></tr>
+            <tr><td colspan="4" class="text-center">{{ $active ? 'Không có tag nào khớp bộ lọc.' : 'Chưa có tag nào.' }}</td></tr>
         @endforelse
     </tbody>
 </table>

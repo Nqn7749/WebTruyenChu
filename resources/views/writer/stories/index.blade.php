@@ -18,6 +18,15 @@
     <div class="alert alert-success">{{ session('success') }}</div>
 @endif
 
+<x-list-filters
+    :action="route('writer.stories.index')"
+    :term="$term"
+    placeholder="Tìm theo tên truyện hoặc bút danh..."
+    :filters="[['name' => 'state', 'label' => 'Trạng thái', 'value' => $state, 'options' => ['public' => 'Đang công khai', 'hidden' => 'Chưa công khai', 'nochapter' => 'Chưa có chương', 'deleted' => 'Đã xóa']]]"
+    :sorts="['newest' => 'Mới nhất', 'oldest' => 'Cũ nhất', 'title' => 'Tên A-Z', 'chapters' => 'Số chương', 'views' => 'Lượt xem']"
+    :sort="$sort"
+    :active="$active" />
+
 <div class="table-responsive">
 <table class="table table-hover align-middle">
 <thead><tr><th>Tên truyện</th><th>Số chương</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
@@ -66,7 +75,7 @@
     </td>
 </tr>
 @empty
-<tr><td colspan="4" class="text-center text-muted py-4">Bạn chưa đăng truyện nào.</td></tr>
+<tr><td colspan="4" class="text-center text-muted py-4">{{ $active ? 'Không có truyện nào khớp bộ lọc.' : 'Bạn chưa đăng truyện nào.' }}</td></tr>
 @endforelse
 </tbody>
 </table>

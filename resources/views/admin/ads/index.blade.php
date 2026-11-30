@@ -36,6 +36,18 @@
 
 <div class="card shadow-sm">
     <div class="card-body">
+        <x-list-filters
+            :action="route('admin.ads.index')"
+            :term="$term"
+            placeholder="Tìm theo tên, mô tả ảnh, liên kết..."
+            :filters="[
+                ['name' => 'placement', 'label' => 'Vị trí', 'value' => $placementFilter, 'options' => collect($placements)->map(fn ($p) => $p['label'])->all()],
+                ['name' => 'state', 'label' => 'Trạng thái', 'value' => $state, 'options' => ['running' => 'Đang chạy', 'off' => 'Đã tắt', 'scheduled' => 'Chưa tới giờ', 'expired' => 'Hết hạn']],
+                ['name' => 'type', 'label' => 'Loại', 'value' => $type, 'options' => ['image' => 'Ảnh', 'code' => 'Mã nhúng']],
+            ]"
+            :sorts="['placement' => 'Theo vị trí', 'newest' => 'Mới nhất', 'clicks' => 'Lượt click', 'name' => 'Tên A-Z']"
+            :sort="$sort"
+            :active="$active" />
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
                 <thead>
@@ -111,7 +123,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="text-center text-muted py-5">Chưa có quảng cáo nào.</td></tr>
+                    <tr><td colspan="6" class="text-center text-muted py-5">{{ $active ? 'Không có quảng cáo nào khớp bộ lọc.' : 'Chưa có quảng cáo nào.' }}</td></tr>
                 @endforelse
                 </tbody>
             </table>

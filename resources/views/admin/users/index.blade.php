@@ -7,6 +7,18 @@
     <div class="alert alert-success">{{ session('success') }}</div>
 @endif
 
+<x-list-filters
+    :action="route('admin.users.index')"
+    :term="$term"
+    placeholder="Tìm theo tên, tên đăng nhập, email..."
+    :filters="[
+        ['name' => 'role', 'label' => 'Vai trò', 'value' => $role, 'options' => $roles->all()],
+        ['name' => 'state', 'label' => 'Trạng thái', 'value' => $state, 'options' => ['active' => 'Hoạt động', 'locked' => 'Đã khóa']],
+    ]"
+    :sorts="['newest' => 'Mới nhất', 'oldest' => 'Cũ nhất', 'name' => 'Tên A-Z', 'login' => 'Đăng nhập gần nhất']"
+    :sort="$sort"
+    :active="$active" />
+
 <table class="table table-bordered align-middle">
     <thead>
         <tr>
@@ -19,7 +31,7 @@
         </tr>
     </thead>
     <tbody>
-        @foreach ($users as $user)
+        @forelse ($users as $user)
             <tr>
                 <td>{{ $user->id }}</td>
                 <td>{{ $user->name }}</td>
@@ -34,7 +46,9 @@
                     <a href="{{ route('admin.users.edit', $user) }}" class="btn btn-sm btn-warning">Sửa</a>
                 </td>
             </tr>
-        @endforeach
+        @empty
+            <tr><td colspan="6" class="text-center text-muted">{{ $active ? 'Không có người dùng nào khớp bộ lọc.' : 'Chưa có người dùng nào.' }}</td></tr>
+        @endforelse
     </tbody>
 </table>
 
